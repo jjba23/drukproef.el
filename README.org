@@ -9,6 +9,9 @@
 
 [[https://github.com/jjba23/drukproef.el/actions/workflows/ci.yml][https://github.com/jjba23/drukproef.el/actions/workflows/ci.yml/badge.svg]] [[./badges/emacs-lisp.svg]] [[./badges/emacs-29.svg]] [[./badges/license-mit.svg]]
 
+`drukproef.el` is about 146 lines of Emacs Lisp.
+
+
 A /drukproef/ is a printer's proof sheet: what came off the press, kept to be
 looked at.  A test that asks "is there an `<h1>` in there" passes while the
 page a person reads has changed in every other line.  This pins the output
