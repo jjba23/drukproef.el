@@ -1,0 +1,83 @@
+#+title: drukproef.el — pin a program's output, and compare it with what it says now
+#+subtitle: a printer's proof sheet for anything that writes a file
+#+author: Josep Bigorra
+#+email: jjbigorra@gmail.com
+#+language: en
+#+options: toc:2 num:nil
+#+description: Pin what a program produced last time as a file, compare it line by line with what it produces now, and make a change arrive as a diff — what it says now next to what it said before.
+#+keywords: emacs, emacs-lisp, testing, golden, snapshots, diff
+
+[[https://github.com/jjba23/drukproef.el/actions/workflows/ci.yml][https://github.com/jjba23/drukproef.el/actions/workflows/ci.yml/badge.svg]] [[./badges/emacs-lisp.svg]] [[./badges/emacs-29.svg]] [[./badges/license-mit.svg]]
+
+A /drukproef/ is a printer's proof sheet: what came off the press, kept to be
+looked at.  A test that asks "is there an `<h1>` in there" passes while the
+page a person reads has changed in every other line.  This pins the output
+itself: ~230 lines~ of Emacs Lisp, and the whole of it is one comparison.
+
+* What it does
+
+#+begin_src emacs-lisp
+(drukproef-compare "the index page" (my-render) "test/golden/index.html")
+;;  ok   the index page
+;;  FAIL the index page
+;;       2    golden: <h2>Old title</h2>
+;;       2    now:    <h2>New title</h2>
+;;       1 line differs, of 214
+#+end_src
+
+| Function             | What it does                                              |
+|----------------------+-----------------------------------------------------------|
+| ~drukproef-compare~  | compare a rendering with its golden file, and return it    |
+| ~drukproef-skip~     | record that a fixture was not compared, and why           |
+| ~drukproef-finish~   | print the verdict and return the number of failures        |
+| ~drukproef-diff~     | the first lines that differ, as text                       |
+
+Updating is deliberate: set ~DRUKPROEF_UPDATE=1~ for one run and the golden
+files are written as they are now, so the change is a diff in the commit that
+says these are the pages one wanted.  A golden file that does not exist is a
+failure, not a reason to write one.
+
+* Installing
+
+#+begin_src emacs-lisp
+(use-package drukproef
+  :ensure (:host github :repo "jjba23/drukproef.el" :branch "trunk"))
+#+end_src
+
+* In a batch script
+
+#+begin_src emacs-lisp
+(require 'drukproef)
+(drukproef-compare "a page" (render-something) "test/golden/page.html")
+(drukproef-skip "a fixture" "no YAML reader installed")
+(when (> (drukproef-finish) 0) (kill-emacs 1))
+#+end_src
+
+* Settings
+
+| Variable              | Default | What it is                                       |
+|-----------------------+---------+--------------------------------------------------|
+| ~drukproef-update~    | ~nil~   | set from ~DRUKPROEF_UPDATE~; writes instead of comparing |
+| ~drukproef-diff-lines~ | 4      | how many differing lines a failure shows         |
+
+The counters ~drukproef-passed~, ~drukproef-failed~ and ~drukproef-skipped~
+are the run's verdict; bind them in a test that calls these functions.
+
+* What it does not do
+
+It does not render anything and it does not pick the fixtures: the rendering
+is a string somebody hands it, and the golden file is a path.  A skipped
+fixture is never counted as a passed one, and nothing kills Emacs but the
+caller.
+
+* Tests
+
+#+begin_src shell
+maak test
+#+end_src
+
+or, in a batch Emacs and without maak:
+
+#+begin_src shell
+emacs -Q --batch -L . -L test -l test/drukproef-test.el -f ert-run-tests-batch-and-exit
+#+end_src
